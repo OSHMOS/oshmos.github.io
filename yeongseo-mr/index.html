@@ -5,6 +5,7 @@
 body{padding:3vw}main{margin:18px 0}#list{max-height:68vh}h1{margin:8px 0;font-size:clamp(24px,3vw,40px)}#time{font-size:clamp(44px,6vw,82px)}#next{margin-top:18px}#seek{margin:12px 0}#note{color:#ffd291}select{background:#253948;color:white;padding:10px;border-radius:8px;width:100%;font-size:16px}button{touch-action:manipulation}article{align-self:start}#list button{width:100%;margin:3px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px}#list span{white-space:nowrap;margin:0}#list button:disabled{opacity:.6}#state{font-size:18px}#left{font-variant-numeric:tabular-nums}
 @media(max-width:800px){main{gap:12px;margin:10px 0}header{font-size:14px}aside,article{padding:14px}#list{max-height:43vh;margin-top:8px}section button{padding:16px 0}#next{margin-top:10px;padding-top:10px}#seek{margin:6px 0}p{margin:6px 0}#state{font-size:15px}footer{font-size:12px}h1{font-size:23px}article .line{font-size:14px}}
 #kids{margin:3px 0}#kids summary{display:flex;align-items:center;justify-content:space-between;background:#192c3d;cursor:pointer;padding:13px 12px;border-radius:11px;font-weight:700;gap:6px}#kids summary::-webkit-details-marker{display:none}#kids summary:after{content:'▾';color:#66e7c0}#kids[open] summary:after{content:'▴'}#kids summary span{margin-left:auto;font-size:13px}#kids.current summary{background:#193d40;color:#66e7c0}#kids div{margin-left:12px;padding-left:9px;border-left:2px solid #365369}#kids button{font-size:15px}
+#fade{width:100%;margin-top:12px;border:1px solid #b28a46;background:#42351f;color:#ffe2a3;font-size:18px;padding:15px}#fade.running{opacity:1;background:linear-gradient(90deg,#6a4b22 var(--left),#332d23 var(--left))}
 </style>
 <header><strong>영서교회　성탄 찬양대회</strong><button id="cacheState" style="font-size:13px;padding:9px">저장 준비 중</button></header>
 <main><aside><div class="line"><strong>진행 순서</strong><span>선택 후 재생</span></div><div id="list"></div></aside>
@@ -12,6 +13,7 @@ body{padding:3vw}main{margin:18px 0}#list{max-height:68vh}h1{margin:8px 0;font-s
 <div class="line"><div id="time">00:00</div><span id="left"></span></div>
 <input type=range id="seek" min="0" max="1" value="0" step=".01" aria-label="재생 위치">
 <section><button id="go">▶ 재생</button><button id="stop">■ 정지</button></section>
+<button id="fade" hidden disabled>페이드아웃 · 3초</button>
 <p class="line"><label for="vol">음량</label><input id="vol" type=range min="0" max="100" value="100"><span id="level">100%</span></p>
 <div id="next"></div></article></main>
 <footer>Space　재생 / 일시정지　 ·　 Esc　처음으로 정지　 ·　 재생 중에는 곡 선택과 탐색이 잠깁니다.</footer>
@@ -27,11 +29,36 @@ function clock(){
  $('left').textContent=d?'남은 시간 '+fmt(Math.ceil(Math.max(0,d-x))):''
  $('seek').max=d||1;$('seek').value=x
 }
+let fadeTimer=null
+const fade=$('fade'),eligible=()=>[24,5,18].includes(rows[idx][1])
+function resetFade(){
+ clearInterval(fadeTimer);fadeTimer=null
+ a.volume=Number($('vol').value)/100
+ fade.classList.remove('running')
+ fade.textContent='페이드아웃 · 3초'
+}
+fade.onclick=()=>{
+ if(!eligible()||a.paused||fadeTimer!==null)return
+ const start=performance.now(),base=a.volume
+ fade.classList.add('running')
+ fade.style.setProperty('--left','100%')
+ fadeTimer=setInterval(()=>{
+  const left=Math.max(0,1-(performance.now()-start)/3000)
+  a.volume=base*left*left
+  fade.style.setProperty('--left',left*100+'%')
+  fade.textContent='페이드아웃 중 · '+(left*3).toFixed(1)+'초'
+  if(!left)stop()
+ },25)
+ draw()
+}
 function draw(){
  const [name,id,note]=rows[idx],live=!a.paused
  $('title').textContent=name;$('note').textContent=note||''
  $('state').textContent=err||(!id?'MR 없음':live?(a.readyState<3?'불러오는 중':'● 재생 중'):done?'재생 완료':!ready?'준비 중':a.currentTime?'일시정지':'재생 준비')
- $('go').disabled=!ready||!id;$('go').textContent=live?'Ⅱ 일시정지':done?'↻ 다시 재생':a.currentTime?'▶ 이어 재생':'▶ 재생'
+ fade.hidden=!eligible();fade.disabled=!live||fadeTimer!==null
+ $('vol').disabled=fadeTimer!==null
+ if(fadeTimer!==null)$('state').textContent='페이드아웃 중'
+ $('go').disabled=fadeTimer!==null||!ready||!id;$('go').textContent=live?'Ⅱ 일시정지':done?'↻ 다시 재생':a.currentTime?'▶ 이어 재생':'▶ 재생'
  $('stop').disabled=!id;$('seek').disabled=live||!ready||!id
  $('next').textContent='다음 순서　'+(rows[idx+1]?.[0]||'행사 종료')
  kids.classList.toggle('current',idx>=1&&idx<=3)
@@ -41,7 +68,7 @@ function draw(){
 }
 function choose(j){
  if(!a.paused)return
- idx=j;ready=done=false;err=''
+ resetFade();idx=j;ready=done=false;err=''
  if(url)URL.revokeObjectURL(url)
  let id=rows[j][1]
  if(id){
@@ -57,16 +84,17 @@ function choose(j){
  a.load();draw()
 }
 function toggle(){
- if(!ready||!rows[idx][1])return
+ if(fadeTimer!==null||!ready||!rows[idx][1])return
  if(!a.paused)a.pause()
  else{if(done)a.currentTime=0;done=false;err='';a.play().catch(e=>{if(e.name!=='AbortError'){err='재생 실패 · Chrome에서 열기';draw()}})}
  draw()
 }
-function stop(){a.pause();if(ready)a.currentTime=0;done=false;draw()}
+function stop(){a.pause();resetFade();if(ready)a.currentTime=0;done=false;draw()}
 a.oncanplay=()=>{if(!a.src||a.readyState<3)return;ready=true;draw()}
-a.onerror=()=>{if(rows[idx][1]){err='음원 읽기 실패';ready=false;draw()}}
-a.ontimeupdate=clock;a.onended=()=>{done=true;draw()}
-a.onpause=a.onplaying=a.onwaiting=draw
+a.onerror=()=>{resetFade();if(rows[idx][1]){err='음원 읽기 실패';ready=false;draw()}}
+a.ontimeupdate=clock;a.onended=()=>{if(fadeTimer!==null){stop();return}done=true;draw()}
+a.onpause=()=>{if(a.paused&&fadeTimer!==null)stop();else draw()}
+a.onplaying=a.onwaiting=draw
 $('go').onclick=toggle;$('stop').onclick=stop
 $('seek').oninput=e=>{done=false;a.currentTime=+e.target.value;clock()}
 $('seek').onchange=draw
