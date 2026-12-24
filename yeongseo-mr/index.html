@@ -30,7 +30,7 @@ function clock(){
  $('seek').max=d||1;$('seek').value=x
 }
 let fadeTimer=null
-const fade=$('fade'),eligible=()=>[24,3,5,18].includes(rows[idx][1])
+const fade=$('fade'),eligible=()=>[24,5,18].includes(rows[idx][1])
 function resetFade(){
  clearInterval(fadeTimer);fadeTimer=null
  a.volume=Number($('vol').value)/100
