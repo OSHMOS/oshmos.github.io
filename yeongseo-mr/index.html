@@ -4,6 +4,7 @@
 
 body{padding:3vw}main{margin:18px 0}#list{max-height:68vh}h1{margin:8px 0;font-size:clamp(24px,3vw,40px)}#time{font-size:clamp(44px,6vw,82px)}#next{margin-top:18px}#seek{margin:12px 0}#note{color:#ffd291}select{background:#253948;color:white;padding:10px;border-radius:8px;width:100%;font-size:16px}button{touch-action:manipulation}article{align-self:start}#list button{width:100%;margin:3px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px}#list span{white-space:nowrap;margin:0}#list button:disabled{opacity:.6}#state{font-size:18px}#left{font-variant-numeric:tabular-nums}
 @media(max-width:800px){main{gap:12px;margin:10px 0}header{font-size:14px}aside,article{padding:14px}#list{max-height:43vh;margin-top:8px}section button{padding:16px 0}#next{margin-top:10px;padding-top:10px}#seek{margin:6px 0}p{margin:6px 0}#state{font-size:15px}footer{font-size:12px}h1{font-size:23px}article .line{font-size:14px}}
+#kids{margin:3px 0}#kids summary{display:flex;align-items:center;justify-content:space-between;background:#192c3d;cursor:pointer;padding:13px 12px;border-radius:11px;font-weight:700;gap:6px}#kids summary::-webkit-details-marker{display:none}#kids summary:after{content:'▾';color:#66e7c0}#kids[open] summary:after{content:'▴'}#kids summary span{margin-left:auto;font-size:13px}#kids.current summary{background:#193d40;color:#66e7c0}#kids div{margin-left:12px;padding-left:9px;border-left:2px solid #365369}#kids button{font-size:15px}
 </style>
 <header><strong>영서교회　성탄 찬양대회</strong><button id="cacheState" style="font-size:13px;padding:9px">저장 준비 중</button></header>
 <main><aside><div class="line"><strong>진행 순서</strong><span>선택 후 재생</span></div><div id="list"></div></aside>
@@ -33,7 +34,9 @@ function draw(){
  $('go').disabled=!ready||!id;$('go').textContent=live?'Ⅱ 일시정지':done?'↻ 다시 재생':a.currentTime?'▶ 이어 재생':'▶ 재생'
  $('stop').disabled=!id;$('seek').disabled=live||!ready||!id
  $('next').textContent='다음 순서　'+(rows[idx+1]?.[0]||'행사 종료')
- Array.from($('list').children).forEach((b,j)=>{b.disabled=live;b.className='song'+(j===idx?' selected':'')})
+ kids.classList.toggle('current',idx>=1&&idx<=3)
+ $('kidLabel').textContent=idx>=1&&idx<=3?'1-'+idx+(live?' 재생 중':' 선택'):'3곡'
+ Array.from($('list').querySelectorAll('button')).forEach((b,j)=>{b.disabled=live;b.className='song'+(j===idx?' selected':'')})
  clock()
 }
 function choose(j){
@@ -68,9 +71,12 @@ $('go').onclick=toggle;$('stop').onclick=stop
 $('seek').oninput=e=>{done=false;a.currentTime=+e.target.value;clock()}
 $('seek').onchange=draw
 $('vol').oninput=e=>{a.volume=e.target.value/100;$('level').textContent=e.target.value+'%'}
-onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;if(['Space','Escape'].includes(e.code)){e.preventDefault();if(!e.repeat)e.code==='Space'?toggle():stop()}}
+onkeydown=e=>{if(e.target.tagName==='SUMMARY'&&e.code==='Space')return;if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;if(['Space','Escape'].includes(e.code)){e.preventDefault();if(!e.repeat)e.code==='Space'?toggle():stop()}}
 onbeforeunload=e=>{if(!a.paused){e.preventDefault();e.returnValue=true}}
-rows.forEach(([name,id,n,d],j)=>{let b=document.createElement('button'),t=document.createElement('span');b.textContent=name;t.textContent=d||'MR 없음';b.append(t);b.onclick=()=>{if(idx!==j||err)choose(j);if(innerWidth<=800)window.scrollTo(0,0)};$('list').append(b)})
+const kids=document.createElement('details')
+kids.id='kids'
+kids.innerHTML='<summary>01 유아유치부<span id="kidLabel">3곡</span></summary><div></div>'
+rows.forEach(([name,id,n,d],j)=>{let b=document.createElement('button'),t=document.createElement('span');b.textContent=name.replace(' 유아유치부 · ','　');t.textContent=d||'MR 없음';b.append(t);b.onclick=()=>{if(idx!==j||err)choose(j);if(innerWidth<=800)window.scrollTo(0,0)};if(j===1)$('list').append(kids);(j>=1&&j<=3?kids.lastElementChild:$('list')).append(b)})
 </script>
 
 <script>
