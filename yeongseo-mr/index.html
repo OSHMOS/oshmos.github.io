@@ -1,0 +1,114 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="app.webmanifest"><title>영서교회 · 찬양대회 MR</title>
+<style>
+*{box-sizing:border-box}body{background:#09121b;color:#eff6fb;font:16px system-ui;margin:auto;padding:4vw;max-width:1440px}header,section,footer,.row,.line{display:flex;align-items:center;gap:10px}header,.line,footer{justify-content:space-between}main{display:grid;grid-template-columns:40% 1fr;gap:22px;margin:30px 0}article,aside{background:#12212f;border:1px solid #273848;border-radius:22px;padding:24px;min-width:0}button{cursor:pointer;color:inherit;background:#263949;border:0;border-radius:11px;padding:14px;font:bold 16px system-ui}button:hover{filter:brightness(1.2)}button:disabled{opacity:.4;cursor:default}b,small,#state{color:#66e7c0}small{letter-spacing:2px;font-weight:bold}h1{font-size:clamp(24px,3vw,44px);overflow-wrap:anywhere;margin:18px 0}p,footer,span{color:#acc0d1;line-height:1.65}#list{max-height:57vh;overflow:auto;margin-top:18px}.row{margin:6px 0;gap:4px}.song{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;background:#192c3d}.song span{display:block;font-size:13px;margin-top:5px}.selected{box-shadow:inset 0 0 0 2px #66e7c0;background:#193d40}.bad,#warning{color:#ffae94}#time{font:600 clamp(52px,7vw,104px) system-ui;font-variant-numeric:tabular-nums;letter-spacing:-3px}input{accent-color:#62eac2}#seek{width:100%;margin:22px 0;height:24px}section button{flex:1;font-size:22px;padding:24px 4px}#go,#add{background:#66e7c0;color:#07271f}#go{flex:2}#stop{background:#562e39;color:#ffcbcc}footer{font-size:14px;flex-wrap:wrap}#next{border-top:1px solid #334455;padding-top:18px;overflow-wrap:anywhere}#vol{width:42%}#warning:empty{display:none}@media(max-width:800px){main{grid-template-columns:1fr}article{grid-row:1}aside,article{padding:16px}header{flex-wrap:wrap}}
+
+body{padding:3vw}main{margin:18px 0}#list{max-height:68vh}h1{margin:8px 0;font-size:clamp(24px,3vw,40px)}#time{font-size:clamp(44px,6vw,82px)}#next{margin-top:18px}#seek{margin:12px 0}#note{color:#ffd291}select{background:#253948;color:white;padding:10px;border-radius:8px;width:100%;font-size:16px}button{touch-action:manipulation}article{align-self:start}#list button{width:100%;margin:3px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px}#list span{white-space:nowrap;margin:0}#list button:disabled{opacity:.6}#state{font-size:18px}#left{font-variant-numeric:tabular-nums}
+@media(max-width:800px){main{gap:12px;margin:10px 0}header{font-size:14px}aside,article{padding:14px}#list{max-height:43vh;margin-top:8px}section button{padding:16px 0}#next{margin-top:10px;padding-top:10px}#seek{margin:6px 0}p{margin:6px 0}#state{font-size:15px}footer{font-size:12px}h1{font-size:23px}article .line{font-size:14px}}
+</style>
+<header><strong>영서교회　성탄 찬양대회</strong><button id="cacheState" style="font-size:13px;padding:9px">저장 준비 중</button></header>
+<main><aside><div class="line"><strong>진행 순서</strong><span>선택 후 재생</span></div><div id="list"></div></aside>
+<article><div class="line"><b id="state"></b><span>한 곡 후 정지</span></div><h1 id="title"></h1><div id="note"></div>
+<select id="version" aria-label="별들이 하나 둘 셋 음원 선택"><option value="23">1-3 MP3 · 반짝반짝 빛나는 별</option><option value="22">1-2 영상 음원 · 별들이 하나 둘 셋</option><option value="20">1-3 영상 음원 · 반짝반짝 빛나는 별</option></select>
+<div class="line"><div id="time">00:00</div><span id="left"></span></div>
+<input type=range id="seek" min="0" max="1" value="0" step=".01" aria-label="재생 위치">
+<section><button id="go">▶ 재생</button><button id="stop">■ 정지</button></section>
+<p class="line"><label for="vol">음량</label><input id="vol" type=range min="0" max="100" value="100"><span id="level">100%</span></p>
+<div id="next"></div></article></main>
+<footer>Space　재생 / 일시정지　 ·　 Esc　처음으로 정지　 ·　 재생 중에는 곡 선택과 탐색이 잠깁니다.</footer>
+<noscript>Chrome에서 파일을 직접 열어 주세요.</noscript>
+<script>
+const $=id=>document.getElementById(id),a=new Audio()
+const rows=[["00 오프닝", 24, "", "03:57"], ["1-1 유아유치부 · 누구일까요", 21, "영상에서 추출한 음원", "01:31"], ["1-2 / 1-3 유아유치부 · 반짝반짝 빛나는 별", 23, "유사 음원 3개 중 하나를 선택하세요.", "02:01"], ["02 코이노니아", 0, "자체 섭외 완료"], ["03 권사회 · 사랑의 열매", 0, "반주 확인 필요"], ["04 중고등부 · Good News", 3, "02:26부터 페이드아웃", "02:30"], ["05 상품 시간", 5, "", "02:29"], ["06 아동부 · 성탄찬양축제", 6, "", "03:19"], ["07 칼로스 · 왕되신 주", 7, "", "03:27"], ["08 투메리 · Good News", 8, "", "03:19"], ["09 황금률 · 사랑을 나눠요", 9, "", "02:53"], ["10 상품 시간", 5, "", "02:29"], ["11 마마누요 · 시콜콜", 11, "", "01:55"], ["12 Dragonk family · 성탄의 주인공", 12, "", "03:54"], ["13 청년부 · Joyful Joyful", 13, "", "03:13"], ["14 상품 시간", 5, "", "02:29"], ["15 1225 people · 1225 Song", 15, "", "04:50"], ["16 손성호 장로님", 0, "MR 없음"], ["17 심사평", 0, "단독 찬양 · MR 없음"], ["18 시상", 18, "", "06:00"]]
+let idx=0,url='',done=false,err='',ready=false
+const fmt=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
+function clock(){
+ let d=Number.isFinite(a.duration)?a.duration:0,x=a.currentTime||0
+ $('time').textContent=fmt(x)
+ $('left').textContent=d?'남은 시간 '+fmt(Math.ceil(Math.max(0,d-x))):''
+ $('seek').max=d||1;$('seek').value=x
+}
+function draw(){
+ const [name,id,note]=rows[idx],live=!a.paused
+ $('title').textContent=name;$('note').textContent=note||''
+ $('version').hidden=idx!==2;$('version').disabled=live
+ $('state').textContent=err||(!id?'MR 없음':live?(a.readyState<3?'불러오는 중':'● 재생 중'):done?'재생 완료':!ready?'준비 중':a.currentTime?'일시정지':'재생 준비')
+ $('go').disabled=!ready||!id;$('go').textContent=live?'Ⅱ 일시정지':done?'↻ 다시 재생':a.currentTime?'▶ 이어 재생':'▶ 재생'
+ $('stop').disabled=!id;$('seek').disabled=live||!ready||!id
+ $('next').textContent='다음 순서　'+(rows[idx+1]?.[0]||'행사 종료')
+ Array.from($('list').children).forEach((b,j)=>{b.disabled=live;b.className='song'+(j===idx?' selected':'')})
+ clock()
+}
+function choose(j){
+ if(!a.paused)return
+ idx=j;ready=done=false;err=''
+ if(url)URL.revokeObjectURL(url)
+ let id=rows[j][1]
+ if(id){
+ const file=id+'.mp3'
+ a.removeAttribute('src');a.load();draw()
+ const token=++requestId
+ getAudio(file).then(blob=>{
+ if(token!==requestId||rows[idx][1]!==id)return
+ url=URL.createObjectURL(blob);a.src=url;a.load()
+ }).catch(()=>{if(token===requestId&&rows[idx][1]===id){err='불러오기 실패 · 다시 선택';draw()}})
+ return
+ }else a.removeAttribute('src')
+ a.load();draw()
+}
+function toggle(){
+ if(!ready||!rows[idx][1])return
+ if(!a.paused)a.pause()
+ else{if(done)a.currentTime=0;done=false;err='';a.play().catch(e=>{if(e.name!=='AbortError'){err='재생 실패 · Chrome에서 열기';draw()}})}
+ draw()
+}
+function stop(){a.pause();if(ready)a.currentTime=0;done=false;draw()}
+a.oncanplay=()=>{if(!a.src||a.readyState<3)return;ready=true;draw()}
+a.onerror=()=>{if(rows[idx][1]){err='음원 읽기 실패';ready=false;draw()}}
+a.ontimeupdate=clock;a.onended=()=>{done=true;draw()}
+a.onpause=a.onplaying=a.onwaiting=draw
+$('go').onclick=toggle;$('stop').onclick=stop
+$('seek').oninput=e=>{done=false;a.currentTime=+e.target.value;clock()}
+$('seek').onchange=draw
+$('vol').oninput=e=>{a.volume=e.target.value/100;$('level').textContent=e.target.value+'%'}
+$('version').onchange=e=>{rows[2][1]=+e.target.value;choose(2);e.target.blur()}
+onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='SELECT')return;if(['Space','Escape'].includes(e.code)){e.preventDefault();if(!e.repeat)e.code==='Space'?toggle():stop()}}
+onbeforeunload=e=>{if(!a.paused){e.preventDefault();e.returnValue=true}}
+rows.forEach(([name,id,n,d],j)=>{let b=document.createElement('button'),t=document.createElement('span');b.textContent=name;t.textContent=d||'MR 없음';b.append(t);b.onclick=()=>{if(idx!==j||err)choose(j);if(innerWidth<=800)window.scrollTo(0,0)};$('list').append(b)})
+</script>
+
+<script>
+let requestId=0,busy=false
+const key='yeongseo-live-2026-v1',statusBtn=$('cacheState')
+const audioFiles=['11.mp3', '12.mp3', '13.mp3', '15.mp3', '18.mp3', '20.mp3', '21.mp3', '22.mp3', '23.mp3', '24.mp3', '3.mp3', '5.mp3', '6.mp3', '7.mp3', '8.mp3', '9.mp3']
+async function getAudio(file){
+ let res
+ try{res=await (await caches.open(key)).match(file)}catch{}
+ res=res||await fetch(file)
+ if(!res.ok)throw Error()
+ return res.blob()
+}
+async function prepare(){
+ if(busy)return
+ busy=true
+ try{
+ await navigator.serviceWorker.register('./sw.js')
+ await navigator.serviceWorker.ready
+ let cache=await caches.open(key),n=0
+ for(let file of audioFiles){
+ statusBtn.textContent='음원 저장 중 '+n+' / '+audioFiles.length
+ if(!await cache.match(file)){
+ const r=await fetch(file)
+ if(!r.ok||!(await r.clone().blob()).size)throw Error()
+ await cache.put(file,r)
+ }
+ n++
+ }
+ if(!await cache.match('./index.html'))throw Error()
+ statusBtn.textContent='✓ 오프라인 준비 완료'
+ statusBtn.style.color='#66e7c0'
+ }catch{statusBtn.textContent='저장 실패 · 눌러서 재시도'}
+ finally{busy=false}
+}
+statusBtn.onclick=prepare
+choose(0);prepare()
+</script></html>
